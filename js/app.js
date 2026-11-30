@@ -157,7 +157,7 @@ render();
 
 setFormEnabled(Storage.canWrite());
 
-//setStatus('wait', 'Conectando con Supabase...');
+setStatus('wait', 'Conectando con Supabase...');
 //setNotice('', 'Los equipos se almacenan en la nube y se sincronizan entre dispositivos.');
 
 /* Storage.onStatus((kind, message) => {
