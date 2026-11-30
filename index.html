@@ -3,14 +3,15 @@
 <html lang="es">
 
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#142d49">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#142d49">
+  <link rel="icon" href="./assets/logo.png" type="image/png">
 
-    <title>PEQ | Control de Equipos HHT</title>
+  <title>PEQ | Control de Equipos HHT</title>
 
-    <!-- Estilos -->
-    <link rel="stylesheet" href="css/styles.css">
+  <!-- Estilos -->
+  <link rel="stylesheet" href="css/styles.css">
 </head>
 
 <body>
@@ -18,7 +19,8 @@
     <!-- ENCABEZADO -->
     <header>
         <div class="brand">
-            <div class="logo">P</div>
+            <!-- <div class="logo">P</div> -->
+            <img src="./assets/logo.png" alt="Logo de la empresa" class="logo">
 
             <div>
                 <h1>PEQ</h1>
@@ -155,6 +157,8 @@
                             type="text"
                             id="person"
                             placeholder="Nombre y apellido del trabajador"
+                            required
+
                         >
                     </div>
 
@@ -184,30 +188,14 @@
                     <!-- BOTONES -->
                     <div class="form-actions">
 
-                        <button
-                            class="btn primary"
-                            type="submit"
-                            id="saveBtn"
-                        >
-                            + Guardar equipo
-                        </button>
-
-                        <button
-                            class="btn secondary"
-                            type="button"
-                            id="cancelBtn"
-                            hidden
-                        >
-                            Cancelar
-                        </button>
+                        <button class="btn primary" type="submit" id="saveBtn">Guardar equipo</button>
+                        <button class="btn secondary" type="button" id="cancelBtn" hidden >Cancelar</button>
 
                     </div>
 
                 </form>
 
-                <div class="notice" id="notice">
-                    Cargando...
-                </div>
+
 
             </section>
 
