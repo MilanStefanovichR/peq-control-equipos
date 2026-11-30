@@ -55,53 +55,51 @@ const Storage = (() => {
     onChange(fn) { dataListeners.push(fn); fn(records); refresh().catch(() => {}); },
     onStatus(fn) { statusListeners.push(fn); },
     async add(data, historyEntry) {
-  const { data: insertedRows, error } = await sb
-    .from('equipos')
-    .insert(data)
-    .select('id');
+      // El id lo genera PostgreSQL mediante la secuencia de la tabla.
+      // .single() exige que Supabase devuelva exactamente la fila creada.
+      const { data: inserted, error } = await sb
+        .from('equipos')
+        .insert(data)
+        .select('id')
+        .single();
 
-  if (error) {
-    console.error('Error Supabase al guardar:', error);
-    throw error;
-  }
+      if (error) {
+        console.error('Error Supabase al crear equipo:', error);
+        throw new Error('Supabase no pudo crear el equipo: ' + error.message);
+      }
+      if (!inserted || inserted.id == null) {
+        throw new Error('Supabase confirmó la solicitud, pero no devolvió el identificador. Actualiza el inventario antes de intentar nuevamente.');
+      }
 
-  // Comprobar que Supabase devolvió el registro creado
-  if (!insertedRows || insertedRows.length !== 1) {
-    throw new Error(
-      'El equipo no fue devuelto por Supabase. Revisa los permisos SELECT y las políticas RLS de la tabla equipos. Verifica el inventario antes de volver a guardar.'
-    );
-  }
+      // El equipo ya existe. Si falla el historial, refrescamos igual para
+      // evitar que el usuario intente crear el mismo equipo por segunda vez.
+      if (historyEntry) {
+        const { error: hErr } = await sb
+          .from('equipos_history')
+          .insert({ ...historyEntry, equipo_id: inserted.id });
 
-  const inserted = insertedRows[0];
+        if (hErr) {
+          console.error('Equipo creado, pero falló el historial:', hErr);
+          await refresh();
+          throw new Error('El equipo quedó registrado con ID ' + inserted.id + ', pero no se pudo guardar su historial: ' + hErr.message + '. Actualiza el inventario; no vuelvas a registrar el equipo.');
+        }
+      }
 
-  // Guardar movimiento en el historial
-  if (historyEntry) {
-    const { error: hErr } = await sb
-      .from('equipos_history')
-      .insert({
-        ...historyEntry,
-        equipo_id: inserted.id
-      });
-
-    if (hErr) {
-      console.error('Error guardando historial:', hErr);
-      throw new Error(
-        'El equipo fue registrado, pero falló el historial: ' + hErr.message
-      );
-    }
-  }
-
-  // Actualizar inventario
-  await refresh();
-
-  return String(inserted.id);
-},
+      await refresh();
+      return String(inserted.id);
+    },
     async update(id, data, historyEntry) {
       const { error } = await sb.from('equipos').update(data).eq('id', id);
-      if (error) throw error;
+      if (error) throw new Error('No se pudo actualizar el equipo: ' + error.message);
+
       if (historyEntry) {
-        const { error: hErr } = await sb.from('equipos_history').insert({ ...historyEntry, equipo_id: id });
-        if (hErr) throw hErr;
+        const { error: hErr } = await sb
+          .from('equipos_history')
+          .insert({ ...historyEntry, equipo_id: id });
+        if (hErr) {
+          await refresh();
+          throw new Error('El equipo fue actualizado, pero falló el historial: ' + hErr.message);
+        }
       }
       await refresh();
     },

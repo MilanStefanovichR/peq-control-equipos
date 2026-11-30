@@ -77,12 +77,11 @@ document.getElementById('equipForm').addEventListener('submit', async e => {
     if (editing) {
       const r = records.find(x => x.id === editing);
       const changed = r.person !== data.person || r.status !== data.status || r.terminal !== data.terminal || r.company !== data.company;
-      const history = (r.history || []).concat([{ at: new Date().toISOString(), action: changed ? 'Modificación / reasignación' : 'Actualización de registro', person: data.person, status: data.status, date: data.date, shift: data.shift }]);
-      await Storage.update(editing, { ...data, history });
+      const historyEntry = { at: new Date().toISOString(), action: changed ? 'Modificación / reasignación' : 'Actualización de registro', person: data.person, status: data.status, date: data.date, shift: data.shift, notes: data.notes };
+      await Storage.update(editing, data, historyEntry);
     } else {
-      const id = crypto.randomUUID();
-      const history = [{ at: new Date().toISOString(), action: 'Alta de equipo', person: data.person, status: data.status, date: data.date, shift: data.shift }];
-      await Storage.add(id, { ...data, history });
+      const history = { at: new Date().toISOString(), action: 'Alta de equipo', person: data.person, status: data.status, date: data.date, shift: data.shift, notes: data.notes };
+      await Storage.add(data, history);
     }
     e.target.reset();
     document.getElementById('date').value = localDate;
@@ -91,7 +90,8 @@ document.getElementById('equipForm').addEventListener('submit', async e => {
     document.getElementById('saveBtn').textContent = '+ Guardar equipo';
     document.getElementById('cancelBtn').hidden = true;
   } catch (err) {
-    alert('No se pudo guardar: ' + (err && err.message || 'error desconocido'));
+    const message = err && err.message ? err.message : 'error desconocido';
+    alert('No se pudo completar la operación: ' + message + '\\n\\nSi el mensaje indica que el equipo fue creado, actualiza el inventario y no vuelvas a registrarlo.');
   }
   document.getElementById('saveBtn').disabled = false;
 });
@@ -155,12 +155,20 @@ document.getElementById('printBtn').onclick = () => window.print();
 
 render();
 
-canWrite = Storage.canWrite();
-setFormEnabled(canWrite);
-setStatus('ok', 'Guardado local · este navegador');
-setNotice(canWrite ? '' : 'err', canWrite
-  ? 'Los equipos se guardan en este navegador (localStorage) y se sincronizan entre pestañas abiertas aquí. Para compartir el inventario en tiempo real entre distintos computadores hace falta conectar un backend compartido (por ejemplo Supabase).'
-  : 'Tu acceso es de solo lectura: puedes ver el inventario pero no registrar cambios.');
+setFormEnabled(Storage.canWrite());
+
+setStatus('wait', 'Conectando con Supabase...');
+setNotice('', 'Los equipos se almacenan en la nube y se sincronizan entre dispositivos.');
+
+Storage.onStatus((kind, message) => {
+  setStatus(kind, message);
+
+  if (kind === 'bad') {
+    setNotice('err', message + '. Revisa la conexión con Supabase.');
+  } else {
+    setNotice('', 'Inventario compartido en la nube mediante Supabase.');
+  }
+});
 
 Storage.onChange(all => {
   records = all;
