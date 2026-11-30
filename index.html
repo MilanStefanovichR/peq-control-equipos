@@ -1,48 +1,388 @@
-<!doctype html>
+
+<!DOCTYPE html>
 <html lang="es">
+
 <head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#142d49">
-<title>PEQ | Control de equipos HHT</title>
-<link rel="stylesheet" href="css/styles.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#142d49">
+
+    <title>PEQ | Control de Equipos HHT</title>
+
+    <!-- Estilos -->
+    <link rel="stylesheet" href="css/styles.css">
 </head>
+
 <body>
-<header><div class="brand"><div class="logo">P</div><div><h1>PEQ</h1><small>CONTROL DE EQUIPOS HHT</small></div></div><div class="headright" id="headright"><span class="dot wait" id="statusDot"></span><span id="statusText">Conectando…</span></div></header>
-<main>
-<div class="intro"><div><h2>Panel de control</h2><p>Administración de equipos por compañía, terminal y turno.</p></div><div class="datepill" id="todayLabel"></div></div>
-<section class="stats">
-<div class="stat"><div class="label">Total de equipos</div><strong id="total">0</strong><div class="hint">HHT registrados</div></div>
-<div class="stat green"><div class="label">Operativos</div><strong id="oper">0</strong><div class="hint">Disponibles para operación</div></div>
-<div class="stat red"><div class="label">Fuera de servicio</div><strong id="out">0</strong><div class="hint">Requieren atención</div></div>
-<div class="stat amber"><div class="label">En mantenimiento</div><strong id="maint">0</strong><div class="hint">En revisión técnica</div></div>
-</section>
-<div class="layout">
-<section class="panel">
-<h3 id="formTitle">Registrar equipo HHT</h3><p class="sub">Completa los datos de asignación y estado.</p>
-<form id="equipForm">
-<div class="two"><div class="field"><label for="date">Fecha</label><input id="date" type="date" required></div><div class="field"><label for="shift">Turno</label><select id="shift"><option>APERTURA</option><option>INTERMEDIO</option><option>CIERRE</option><option>NOCHE</option></select></div></div>
-<div class="two"><div class="field"><label for="company">Compañía</label><select id="company"><option>QANTAS</option><option>COPA</option><option>SAT</option><option>SKY</option><option>LATAM</option><option>OTRA</option></select></div><div class="field"><label for="terminal">Terminal</label><select id="terminal"><option>TERMINAL 1</option><option>TERMINAL 2</option></select></div></div>
-<div class="field"><label for="hht">Número de HHT</label><input id="hht" placeholder="Ej. HHT 18" required></div>
-<div class="field"><label for="person">Asignado a (nombre manual)</label><input id="person" placeholder="Nombre y apellido del trabajador"></div>
-<div class="field"><label for="status">Estado del equipo</label><select id="status"><option>OPERATIVA</option><option>FUERA DE SERVICIO</option><option>EN MANTENIMIENTO</option><option>NO ASIGNADA</option></select></div>
-<div class="field"><label for="notes">Observaciones (opcional)</label><textarea id="notes" rows="2" placeholder="Ej. Equipo entregado con cargador..."></textarea></div>
-<div class="form-actions"><button class="btn primary" type="submit" id="saveBtn">+ Guardar equipo</button><button class="btn secondary" type="button" id="cancelBtn" hidden>Cancelar</button></div>
-</form>
-<div class="notice" id="notice">Cargando…</div>
-</section>
-<section class="panel">
-<div class="toolbar"><div><h3>Inventario de equipos</h3><div class="sub" style="margin:3px 0 0" id="countLabel">0 registros</div></div><div class="actions"><button class="btn secondary" id="exportBtn">↓ Exportar CSV</button><button class="btn outline" id="printBtn">Imprimir / PDF</button></div></div>
-<div class="filters"><input id="search" placeholder="Buscar HHT o responsable..."><select id="fCompany"><option value="">Todas las compañías</option><option>QANTAS</option><option>COPA</option><option>SAT</option><option>SKY</option><option>LATAM</option><option>OTRA</option></select><select id="fTerminal"><option value="">Todos los terminales</option><option>TERMINAL 1</option><option>TERMINAL 2</option></select><select id="fStatus"><option value="">Todos los estados</option><option>OPERATIVA</option><option>FUERA DE SERVICIO</option><option>EN MANTENIMIENTO</option><option>NO ASIGNADA</option></select></div>
-<div class="tablewrap"><table><thead><tr><th>HHT / Responsable</th><th>Compañía</th><th>Terminal</th><th>Turno</th><th>Estado</th><th class="row-actions">Acciones</th></tr></thead><tbody id="rows"></tbody></table><div class="empty" id="empty" hidden>No hay equipos que coincidan con la búsqueda.</div></div>
-</section></div>
-<div class="bottom">
-<section class="panel"><h3>Equipos por compañía</h3><p class="sub">Distribución del inventario registrado.</p><div id="companyBars"></div></section>
-<section class="panel"><h3>Últimos movimientos</h3><p class="sub">Registro reciente de asignaciones y cambios.</p><div id="recent"></div></section>
-</div>
-<footer>PEQ · Control de Equipos HHT</footer>
-</main>
-<div class="modalback" id="modal"><div class="modal"><div class="modalhead"><h3 id="modalTitle">Historial del equipo</h3><button class="btn secondary" id="closeModal">Cerrar</button></div><div id="modalBody"></div></div></div>
-<script src="js/storage.js"></script>
-<script src="js/app.js"></script>
+
+    <!-- ENCABEZADO -->
+    <header>
+        <div class="brand">
+            <div class="logo">P</div>
+
+            <div>
+                <h1>PEQ</h1>
+                <small>CONTROL DE EQUIPOS HHT</small>
+            </div>
+        </div>
+
+        <div class="headright" id="headright">
+            <span class="dot wait" id="statusDot"></span>
+            <span id="statusText">Conectando...</span>
+        </div>
+    </header>
+
+    <main>
+
+        <!-- PRESENTACIÓN -->
+        <section class="intro">
+            <div>
+                <h2>Panel de control</h2>
+                <p>
+                    Administración de equipos por compañía,
+                    terminal y turno.
+                </p>
+            </div>
+
+            <div class="datepill" id="todayLabel"></div>
+        </section>
+
+        <!-- RESUMEN DE EQUIPOS -->
+        <section class="stats">
+
+            <div class="stat">
+                <div class="label">Total de equipos</div>
+                <strong id="total">0</strong>
+                <div class="hint">HHT registrados</div>
+            </div>
+
+            <div class="stat green">
+                <div class="label">Operativos</div>
+                <strong id="oper">0</strong>
+                <div class="hint">Disponibles para operación</div>
+            </div>
+
+            <div class="stat red">
+                <div class="label">Fuera de servicio</div>
+                <strong id="out">0</strong>
+                <div class="hint">Requieren atención</div>
+            </div>
+
+            <div class="stat amber">
+                <div class="label">En mantenimiento</div>
+                <strong id="maint">0</strong>
+                <div class="hint">En revisión técnica</div>
+            </div>
+
+        </section>
+
+        <!-- CONTENIDO PRINCIPAL -->
+        <div class="layout">
+
+            <!-- FORMULARIO DE REGISTRO -->
+            <section class="panel">
+
+                <h3 id="formTitle">Registrar equipo HHT</h3>
+
+                <p class="sub">
+                    Completa los datos de asignación y estado.
+                </p>
+
+                <form id="equipForm">
+
+                    <div class="two">
+
+                        <div class="field">
+                            <label for="date">Fecha</label>
+                            <input type="date" id="date" required>
+                        </div>
+
+                        <div class="field">
+                            <label for="shift">Turno</label>
+
+                            <select id="shift">
+                                <option>APERTURA</option>
+                                <option>INTERMEDIO</option>
+                                <option>CIERRE</option>
+                                <option>NOCHE</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="two">
+
+                        <div class="field">
+                            <label for="company">Compañía</label>
+
+                            <select id="company">
+                                <option>QANTAS</option>
+                                <option>COPA</option>
+                                <option>SAT</option>
+                                <option>SKY</option>
+                                <option>LATAM</option>
+                                <option>OTRA</option>
+                            </select>
+                        </div>
+
+                        <div class="field">
+                            <label for="terminal">Terminal</label>
+
+                            <select id="terminal">
+                                <option>TERMINAL 1</option>
+                                <option>TERMINAL 2</option>
+                            </select>
+                        </div>
+
+                    </div>
+
+                    <div class="field">
+                        <label for="hht">Número de HHT</label>
+
+                        <input
+                            type="text"
+                            id="hht"
+                            placeholder="Ej. HHT 18"
+                            required
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="person">
+                            Asignado a (nombre manual)
+                        </label>
+
+                        <input
+                            type="text"
+                            id="person"
+                            placeholder="Nombre y apellido del trabajador"
+                        >
+                    </div>
+
+                    <div class="field">
+                        <label for="status">Estado del equipo</label>
+
+                        <select id="status">
+                            <option>OPERATIVA</option>
+                            <option>FUERA DE SERVICIO</option>
+                            <option>EN MANTENIMIENTO</option>
+                            <option>NO ASIGNADA</option>
+                        </select>
+                    </div>
+
+                    <div class="field">
+                        <label for="notes">
+                            Observaciones (opcional)
+                        </label>
+
+                        <textarea
+                            id="notes"
+                            rows="2"
+                            placeholder="Ej. Equipo entregado con cargador..."
+                        ></textarea>
+                    </div>
+
+                    <!-- BOTONES -->
+                    <div class="form-actions">
+
+                        <button
+                            class="btn primary"
+                            type="submit"
+                            id="saveBtn"
+                        >
+                            + Guardar equipo
+                        </button>
+
+                        <button
+                            class="btn secondary"
+                            type="button"
+                            id="cancelBtn"
+                            hidden
+                        >
+                            Cancelar
+                        </button>
+
+                    </div>
+
+                </form>
+
+                <div class="notice" id="notice">
+                    Cargando...
+                </div>
+
+            </section>
+
+            <!-- INVENTARIO -->
+            <section class="panel">
+
+                <div class="toolbar">
+
+                    <div>
+                        <h3>Inventario de equipos</h3>
+
+                        <div class="sub" id="countLabel">
+                            0 registros
+                        </div>
+                    </div>
+
+                    <div class="actions">
+
+                        <button
+                            class="btn secondary"
+                            id="exportBtn"
+                            type="button"
+                        >
+                            ↓ Exportar CSV
+                        </button>
+
+                        <button
+                            class="btn outline"
+                            id="printBtn"
+                            type="button"
+                        >
+                            Imprimir / PDF
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <!-- FILTROS -->
+                <div class="filters">
+
+                    <input
+                        type="search"
+                        id="search"
+                        placeholder="Buscar HHT o responsable..."
+                    >
+
+                    <select id="fCompany">
+                        <option value="">Todas las compañías</option>
+                        <option>QANTAS</option>
+                        <option>COPA</option>
+                        <option>SAT</option>
+                        <option>SKY</option>
+                        <option>LATAM</option>
+                        <option>OTRA</option>
+                    </select>
+
+                    <select id="fTerminal">
+                        <option value="">Todos los terminales</option>
+                        <option>TERMINAL 1</option>
+                        <option>TERMINAL 2</option>
+                    </select>
+
+                    <select id="fStatus">
+                        <option value="">Todos los estados</option>
+                        <option>OPERATIVA</option>
+                        <option>FUERA DE SERVICIO</option>
+                        <option>EN MANTENIMIENTO</option>
+                        <option>NO ASIGNADA</option>
+                    </select>
+
+                </div>
+
+                <!-- TABLA -->
+                <div class="tablewrap">
+
+                    <table>
+
+                        <thead>
+                            <tr>
+                                <th>HHT / Responsable</th>
+                                <th>Compañía</th>
+                                <th>Terminal</th>
+                                <th>Turno</th>
+                                <th>Estado</th>
+                                <th class="row-actions">Acciones</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="rows">
+                            <!-- Registros generados desde app.js -->
+                        </tbody>
+
+                    </table>
+
+                    <div class="empty" id="empty" hidden>
+                        No hay equipos que coincidan con la búsqueda.
+                    </div>
+
+                </div>
+
+            </section>
+
+        </div>
+
+        <!-- INFORMACIÓN INFERIOR -->
+        <div class="bottom">
+
+            <!-- DISTRIBUCIÓN POR COMPAÑÍA -->
+            <section class="panel">
+
+                <h3>Equipos por compañía</h3>
+
+                <p class="sub">
+                    Distribución del inventario registrado.
+                </p>
+
+                <div id="companyBars"></div>
+
+            </section>
+
+            <!-- MOVIMIENTOS RECIENTES -->
+            <section class="panel">
+
+                <h3>Últimos movimientos</h3>
+
+                <p class="sub">
+                    Registro reciente de asignaciones y cambios.
+                </p>
+
+                <div id="recent"></div>
+
+            </section>
+
+        </div>
+
+        <!-- PIE DE PÁGINA -->
+        <footer>
+            PEQ · Control de Equipos HHT
+        </footer>
+
+    </main>
+
+    <!-- VENTANA MODAL DE HISTORIAL -->
+    <div class="modalback" id="modal">
+
+        <div class="modal">
+
+            <div class="modalhead">
+
+                <h3 id="modalTitle">
+                    Historial del equipo
+                </h3>
+
+                <button
+                    class="btn secondary"
+                    id="closeModal"
+                    type="button"
+                >
+                    Cerrar
+                </button>
+
+            </div>
+
+            <div id="modalBody"></div>
+
+        </div>
+
+    </div>
+
+    <!-- ARCHIVOS JAVASCRIPT -->
+    <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
+    <script src="js/storage.js"></script>
+    <script src="js/app.js"></script>
+
 </body>
 </html>
