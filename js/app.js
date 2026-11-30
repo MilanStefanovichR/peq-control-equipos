@@ -158,9 +158,9 @@ render();
 setFormEnabled(Storage.canWrite());
 
 setStatus('wait', 'Conectando con Supabase...');
-//setNotice('', 'Los equipos se almacenan en la nube y se sincronizan entre dispositivos.');
+setNotice('', 'Los equipos se almacenan en la nube y se sincronizan entre dispositivos.');
 
-/* Storage.onStatus((kind, message) => {
+Storage.onStatus((kind, message) => {
   setStatus(kind, message);
 
   if (kind === 'bad') {
@@ -168,7 +168,7 @@ setStatus('wait', 'Conectando con Supabase...');
   } else {
     setNotice('', 'Inventario compartido en la nube mediante Supabase.');
   }
-});*/
+});
 
 Storage.onChange(all => {
   records = all;
