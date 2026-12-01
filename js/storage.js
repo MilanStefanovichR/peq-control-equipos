@@ -4,6 +4,9 @@
  */
 const SUPABASE_URL = 'https://dijsnoityjixifaracff.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_2zCwgHV2JI7HW7GcDkpQQg_2ttYRBuG';
+// Guarda el tipo dentro del identificador existente para no requerir una
+// columna nueva en Supabase. Los HHT históricos sin prefijo siguen siendo HHT.
+const CELLULAR_ID_PREFIX = '__CELULAR__:';
 
 const Storage = (() => {
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
@@ -13,6 +16,32 @@ const Storage = (() => {
 
   function emitStatus(kind, text) { statusListeners.forEach(fn => fn(kind, text)); }
   function emitData() { dataListeners.forEach(fn => fn(records)); }
+
+  function encodeDevice(data) {
+    const { type, ...row } = data;
+    const identifier = String(row.hht || '').trim();
+    return {
+      ...row,
+      hht: type === 'CELULAR' ? CELLULAR_ID_PREFIX + identifier : identifier
+    };
+  }
+
+  function decodeDevice(row) {
+    const rawIdentifier = String(row.hht || '');
+    const isCellular = rawIdentifier.startsWith(CELLULAR_ID_PREFIX);
+    return {
+      id: String(row.id),
+      date: row.date,
+      shift: row.shift,
+      company: row.company,
+      terminal: row.terminal,
+      hht: isCellular ? rawIdentifier.slice(CELLULAR_ID_PREFIX.length) : rawIdentifier,
+      type: isCellular ? 'CELULAR' : 'HHT',
+      person: row.person,
+      status: row.status,
+      notes: row.notes
+    };
+  }
 
   async function fetchAll() {
     const { data: equipos, error: e1 } = await sb.from('equipos').select('*').order('created_at', { ascending: true });
@@ -24,9 +53,7 @@ const Storage = (() => {
       (byEquipo[h.equipo_id] ||= []).push({ at: h.at, action: h.action, person: h.person, status: h.status, date: h.date, shift: h.shift, notes: h.notes });
     });
     return (equipos || []).map(e => ({
-      id: String(e.id),
-      date: e.date, shift: e.shift, company: e.company, terminal: e.terminal,
-      hht: e.hht, person: e.person, status: e.status, notes: e.notes,
+      ...decodeDevice(e),
       history: byEquipo[e.id] || []
     }));
   }
@@ -59,7 +86,7 @@ const Storage = (() => {
       // .single() exige que Supabase devuelva exactamente la fila creada.
       const { data: inserted, error } = await sb
         .from('equipos')
-        .insert(data)
+        .insert(encodeDevice(data))
         .select('id')
         .single();
 
@@ -89,7 +116,7 @@ const Storage = (() => {
       return String(inserted.id);
     },
     async update(id, data, historyEntry) {
-      const { error } = await sb.from('equipos').update(data).eq('id', id);
+      const { error } = await sb.from('equipos').update(encodeDevice(data)).eq('id', id);
       if (error) throw new Error('No se pudo actualizar el equipo: ' + error.message);
 
       if (historyEntry) {

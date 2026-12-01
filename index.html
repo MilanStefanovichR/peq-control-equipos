@@ -8,7 +8,7 @@
   <meta name="theme-color" content="#142d49">
   <link rel="icon" href="./assets/logo.png" type="image/png">
 
-  <title>PEQ | Control de Equipos HHT</title>
+  <title>PEQ | Control de Equipos</title>
 
   <!-- Estilos -->
   <link rel="stylesheet" href="css/styles.css">
@@ -24,7 +24,7 @@
 
             <div>
                 <h1>PEQ</h1>
-                <small>CONTROL DE EQUIPOS HHT</small>
+                <small>CONTROL DE EQUIPOS</small>
             </div>
         </div>
 
@@ -55,7 +55,7 @@
             <div class="stat">
                 <div class="label">Total de equipos</div>
                 <strong id="total">0</strong>
-                <div class="hint">HHT registrados</div>
+                <div class="hint">HHT y celulares registrados</div>
             </div>
 
             <div class="stat green">
@@ -89,6 +89,11 @@
                 <p class="sub">
                     Completa los datos de asignación y estado.
                 </p>
+
+                <div class="type-switch" role="group" aria-label="Tipo de dispositivo">
+                    <button class="type-tab active" id="btnTypeHht" type="button" aria-pressed="true">Registrar HHT</button>
+                    <button class="type-tab" id="btnTypeCel" type="button" aria-pressed="false">Registrar celular</button>
+                </div>
 
                 <form id="equipForm">
 
@@ -138,7 +143,7 @@
                     </div>
 
                     <div class="field">
-                        <label for="hht">Número de HHT</label>
+                        <label for="hht" id="deviceLabel">Número de HHT</label>
 
                         <input
                             type="text"
@@ -242,8 +247,14 @@
                     <input
                         type="search"
                         id="search"
-                        placeholder="Buscar HHT o responsable..."
+                        placeholder="Buscar HHT, celular o responsable..."
                     >
+
+                    <select id="fType" aria-label="Filtrar por tipo de dispositivo">
+                        <option value="">Todos los dispositivos</option>
+                        <option value="HHT">HHT</option>
+                        <option value="CELULAR">Celulares</option>
+                    </select>
 
                     <select id="fCompany">
                         <option value="">Todas las compañías</option>
@@ -278,7 +289,8 @@
 
                         <thead>
                             <tr>
-                                <th>HHT / Responsable</th>
+                                <th>Dispositivo / Responsable</th>
+                                <th>Tipo</th>
                                 <th>Compañía</th>
                                 <th>Terminal</th>
                                 <th>Turno</th>
@@ -336,7 +348,7 @@
 
         <!-- PIE DE PÁGINA -->
         <footer>
-            PEQ · Control de Equipos HHT
+            PEQ · Control de Equipos
         </footer>
 
     </main>

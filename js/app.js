@@ -1,173 +1,285 @@
-/* app.js — estado, render y eventos de la app PEQ · Control de Equipos HHT */
-let records = [], editing = null, canWrite = true;
+/* app.js — registro, inventario y eventos de HHT y celulares. */
+let records = [];
+let editing = null;
+let canWrite = true;
+let currentType = 'HHT';
+let connectionNotice = 'Los equipos se almacenan en la nube y se sincronizan entre dispositivos.';
 
 const today = new Date();
 const localDate = new Date(today.getTime() - today.getTimezoneOffset() * 60000).toISOString().slice(0, 10);
 document.getElementById('date').value = localDate;
-document.getElementById('todayLabel').textContent = today.toLocaleDateString('es-CL', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' });
+document.getElementById('todayLabel').textContent = today.toLocaleDateString('es-CL', {
+  weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
+});
 
-function esc(s) {
-  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function esc(value) {
+  return String(value ?? '').replace(/[&<>"']/g, char => ({
+    '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+  })[char]);
 }
-function cls(s) {
-  return s === 'OPERATIVA' ? 's-operativa' : s === 'FUERA DE SERVICIO' ? 's-fuera' : s === 'EN MANTENIMIENTO' ? 's-mant' : 's-no';
+
+function normalizeIdentifier(value) {
+  return String(value || '').trim().toUpperCase().replace(/\s+/g, ' ');
 }
+
+function deviceTypeLabel(type) {
+  return type === 'CELULAR' ? 'Celular' : 'HHT';
+}
+
+function statusClass(status) {
+  if (status === 'OPERATIVA') return 's-operativa';
+  if (status === 'FUERA DE SERVICIO') return 's-fuera';
+  if (status === 'EN MANTENIMIENTO') return 's-mant';
+  return 's-no';
+}
+
 function setStatus(kind, text) {
-  const d = document.getElementById('statusDot');
-  d.className = 'dot' + (kind === 'ok' ? '' : kind === 'bad' ? ' bad' : ' wait');
+  const dot = document.getElementById('statusDot');
+  dot.className = 'dot' + (kind === 'ok' ? '' : kind === 'bad' ? ' bad' : ' wait');
   document.getElementById('statusText').textContent = text;
 }
+
 function setNotice(kind, text) {
-  const n = document.getElementById('notice');
-  n.className = 'notice' + (kind ? ' ' + kind : '');
-  n.textContent = text;
+  const notice = document.getElementById('notice');
+  notice.className = 'notice' + (kind ? ' ' + kind : '');
+  notice.textContent = text;
 }
-function setFormEnabled(on) {
-  document.getElementById('saveBtn').disabled = !on;
-  Array.from(document.querySelectorAll('#equipForm input,#equipForm select,#equipForm textarea')).forEach(el => el.disabled = !on);
+
+function flashSuccess(text) {
+  setNotice('ok', '✓ ' + text);
+  window.clearTimeout(flashSuccess.timer);
+  flashSuccess.timer = window.setTimeout(() => setNotice('', connectionNotice), 3000);
+}
+
+function setFormEnabled(enabled) {
+  document.getElementById('saveBtn').disabled = !enabled;
+  document.querySelectorAll('#equipForm input, #equipForm select, #equipForm textarea')
+    .forEach(element => { element.disabled = !enabled; });
+}
+
+function updateTypeControls() {
+  const isCell = currentType === 'CELULAR';
+  const hhtButton = document.getElementById('btnTypeHht');
+  const cellButton = document.getElementById('btnTypeCel');
+  hhtButton.classList.toggle('active', !isCell);
+  cellButton.classList.toggle('active', isCell);
+  hhtButton.setAttribute('aria-pressed', String(!isCell));
+  cellButton.setAttribute('aria-pressed', String(isCell));
+  hhtButton.disabled = Boolean(editing);
+  cellButton.disabled = Boolean(editing);
+  document.getElementById('formTitle').textContent = editing
+    ? 'Editar dispositivo ' + (isCell ? 'celular' : 'HHT')
+    : 'Registrar ' + (isCell ? 'celular' : 'equipo HHT');
+  document.getElementById('deviceLabel').textContent = isCell ? 'Número de celular' : 'Número de HHT';
+  document.getElementById('hht').placeholder = isCell ? 'Tipo de celular' : 'Ej. HHT 18';
+  document.getElementById('saveBtn').textContent = editing ? 'Guardar cambios' : 'Guardar ' + (isCell ? 'celular' : 'equipo');
+}
+
+function resetForm() {
+  document.getElementById('equipForm').reset();
+  document.getElementById('date').value = localDate;
+  editing = null;
+  updateTypeControls();
+  document.getElementById('cancelBtn').hidden = true;
+}
+
+function selectType(type) {
+  if (editing || type === currentType) return;
+  currentType = type;
+  resetForm();
+}
+
+document.getElementById('btnTypeHht').addEventListener('click', () => selectType('HHT'));
+document.getElementById('btnTypeCel').addEventListener('click', () => selectType('CELULAR'));
+
+function filteredRecords() {
+  const query = document.getElementById('search').value.trim().toLowerCase();
+  const company = document.getElementById('fCompany').value;
+  const terminal = document.getElementById('fTerminal').value;
+  const status = document.getElementById('fStatus').value;
+  const type = document.getElementById('fType').value;
+  return records.filter(record =>
+    (!company || record.company === company) &&
+    (!terminal || record.terminal === terminal) &&
+    (!status || record.status === status) &&
+    (!type || record.type === type) &&
+    [record.hht, record.person, record.company, deviceTypeLabel(record.type)]
+      .join(' ').toLowerCase().includes(query)
+  );
 }
 
 function render() {
-  const count = s => records.filter(r => r.status === s).length;
+  const count = status => records.filter(record => record.status === status).length;
   document.getElementById('total').textContent = records.length;
   document.getElementById('oper').textContent = count('OPERATIVA');
   document.getElementById('out').textContent = count('FUERA DE SERVICIO');
   document.getElementById('maint').textContent = count('EN MANTENIMIENTO');
 
-  const q = document.getElementById('search').value.toLowerCase();
-  const co = document.getElementById('fCompany').value;
-  const te = document.getElementById('fTerminal').value;
-  const st = document.getElementById('fStatus').value;
-  const filtered = records.filter(r => (!co || r.company === co) && (!te || r.terminal === te) && (!st || r.status === st) && [r.hht, r.person, r.company].join(' ').toLowerCase().includes(q));
-
-  document.getElementById('countLabel').textContent = filtered.length + ' de ' + records.length + ' registros';
-  document.getElementById('rows').innerHTML = filtered.map(r => `<tr><td><span class="hht">${esc(r.hht)}</span><br><span class="muted">${esc(r.person || 'Sin asignar')}</span></td><td>${esc(r.company)}</td><td>${esc(r.terminal)}</td><td>${esc(r.shift)}</td><td><span class="status ${cls(r.status)}">${esc(r.status)}</span></td><td class="row-actions"><div class="actions"><button class="btn secondary rowbtn" onclick="editRecord('${r.id}')" ${canWrite ? '' : 'disabled'}>Editar</button><button class="btn outline rowbtn" onclick="showHistory('${r.id}')">Historial</button><button class="btn danger rowbtn" onclick="deleteRecord('${r.id}')" ${canWrite ? '' : 'disabled'}>×</button></div></td></tr>`).join('');
-  document.getElementById('empty').hidden = filtered.length > 0;
+  const visible = filteredRecords();
+  document.getElementById('countLabel').textContent = `${visible.length} de ${records.length} dispositivos`;
+  document.getElementById('rows').innerHTML = visible.map(record => `
+    <tr>
+      <td><span class="hht">${esc(record.hht)}</span><br><span class="muted">${esc(record.person || 'Sin asignar')}</span></td>
+      <td>${deviceTypeLabel(record.type)}</td>
+      <td>${esc(record.company)}</td>
+      <td>${esc(record.terminal)}</td>
+      <td>${esc(record.shift)}</td>
+      <td><span class="status ${statusClass(record.status)}">${esc(record.status)}</span></td>
+      <td class="row-actions"><div class="actions">
+        <button class="btn secondary rowbtn" onclick="editRecord('${esc(record.id)}')" ${canWrite ? '' : 'disabled'}>Editar</button>
+        <button class="btn outline rowbtn" onclick="showHistory('${esc(record.id)}')">Historial</button>
+        <button class="btn danger rowbtn" onclick="deleteRecord('${esc(record.id)}')" ${canWrite ? '' : 'disabled'}>×</button>
+      </div></td>
+    </tr>`).join('');
+  document.getElementById('empty').hidden = visible.length > 0;
 
   const companies = ['QANTAS', 'COPA', 'SAT', 'SKY', 'LATAM', 'OTRA'];
-  document.getElementById('companyBars').innerHTML = companies.map(c => {
-    const n = records.filter(r => r.company === c).length;
-    const p = records.length ? 100 * n / records.length : 0;
-    return `<div class="companybar"><b>${c}</b><div class="track"><div class="fill" style="width:${p}%"></div></div><span>${n}</span></div>`;
+  document.getElementById('companyBars').innerHTML = companies.map(company => {
+    const total = records.filter(record => record.company === company).length;
+    const percent = records.length ? 100 * total / records.length : 0;
+    return `<div class="companybar"><b>${company}</b><div class="track"><div class="fill" style="width:${percent}%"></div></div><span>${total}</span></div>`;
   }).join('');
 
-  const moves = records.flatMap(r => (r.history || []).map(h => ({ ...h, hht: r.hht, company: r.company }))).sort((a, b) => (b.at || '').localeCompare(a.at || '')).slice(0, 6);
-  document.getElementById('recent').innerHTML = moves.length ? moves.map(m => `<div class="historyitem"><b>${esc(m.hht)}</b> · ${esc(m.action)}<br><span class="muted">${esc(m.company)} · ${esc(m.person || 'Sin responsable')} · ${m.at ? new Date(m.at).toLocaleString('es-CL') : ''}</span></div>`).join('') : '<div class="empty">Sin movimientos todavía.</div>';
+  const moves = records.flatMap(record => (record.history || []).map(move => ({
+    ...move, hht: record.hht, company: record.company, type: record.type
+  }))).sort((a, b) => (b.at || '').localeCompare(a.at || '')).slice(0, 6);
+  document.getElementById('recent').innerHTML = moves.length
+    ? moves.map(move => `<div class="historyitem"><b>${esc(deviceTypeLabel(move.type))} · ${esc(move.hht)}</b> · ${esc(move.action)}<br><span class="muted">${esc(move.company)} · ${esc(move.person || 'Sin responsable')} · ${move.at ? new Date(move.at).toLocaleString('es-CL') : ''}</span></div>`).join('')
+    : '<div class="empty">Sin movimientos todavía.</div>';
 }
 
-document.getElementById('equipForm').addEventListener('submit', async e => {
-  e.preventDefault();
-  if (!canWrite) { alert('No tienes permiso para guardar cambios (acceso de solo lectura).'); return; }
+document.getElementById('equipForm').addEventListener('submit', async event => {
+  event.preventDefault();
+  if (!canWrite) {
+    alert('No tienes permiso para guardar cambios (acceso de solo lectura).');
+    return;
+  }
+
   const data = {
+    type: currentType,
     date: document.getElementById('date').value,
     shift: document.getElementById('shift').value,
     company: document.getElementById('company').value,
     terminal: document.getElementById('terminal').value,
-    hht: document.getElementById('hht').value.trim().toUpperCase(),
+    hht: document.getElementById('hht').value.trim(),
     person: document.getElementById('person').value.trim(),
     status: document.getElementById('status').value,
     notes: document.getElementById('notes').value.trim()
   };
   if (!data.hht) return;
-  const duplicate = records.find(r => r.hht.toLowerCase() === data.hht.toLowerCase() && r.company === data.company && r.terminal === data.terminal && r.id !== editing);
-  if (duplicate && !confirm('Ya existe un registro con ese HHT, compañía y terminal. ¿Deseas registrar igualmente el movimiento?')) return;
+
+  const normalizedId = normalizeIdentifier(data.hht);
+  const existing = !editing && records.find(record =>
+    record.type === currentType && normalizeIdentifier(record.hht) === normalizedId
+  );
+  const targetId = editing || (existing && existing.id);
+  const target = targetId && records.find(record => String(record.id) === String(targetId));
+  const isUpdate = Boolean(target);
+  const changed = !target || target.person !== data.person || target.status !== data.status ||
+    target.terminal !== data.terminal || target.company !== data.company || target.hht !== data.hht ||
+    target.shift !== data.shift || target.date !== data.date || target.notes !== data.notes;
+  const historyEntry = {
+    at: new Date().toISOString(),
+    action: isUpdate ? 'Dispositivo actualizado' : 'Dispositivo registrado',
+    person: data.person,
+    status: data.status,
+    date: data.date,
+    shift: data.shift,
+    notes: data.notes
+  };
 
   document.getElementById('saveBtn').disabled = true;
   try {
-    if (editing) {
-      const r = records.find(x => x.id === editing);
-      const changed = r.person !== data.person || r.status !== data.status || r.terminal !== data.terminal || r.company !== data.company;
-      const historyEntry = { at: new Date().toISOString(), action: changed ? 'Modificación / reasignación' : 'Actualización de registro', person: data.person, status: data.status, date: data.date, shift: data.shift, notes: data.notes };
-      await Storage.update(editing, data, historyEntry);
+    if (targetId) {
+      await Storage.update(targetId, data, changed ? historyEntry : null);
+      flashSuccess('Dispositivo actualizado');
     } else {
-      const history = { at: new Date().toISOString(), action: 'Alta de equipo', person: data.person, status: data.status, date: data.date, shift: data.shift, notes: data.notes };
-      await Storage.add(data, history);
+      await Storage.add(data, historyEntry);
+      flashSuccess('Dispositivo registrado');
     }
-    e.target.reset();
-    document.getElementById('date').value = localDate;
-    editing = null;
-    document.getElementById('formTitle').textContent = 'Registrar equipo HHT';
-    document.getElementById('saveBtn').textContent = '+ Guardar equipo';
-    document.getElementById('cancelBtn').hidden = true;
-  } catch (err) {
-    const message = err && err.message ? err.message : 'error desconocido';
-    alert('No se pudo completar la operación: ' + message + '\\n\\nSi el mensaje indica que el equipo fue creado, actualiza el inventario y no vuelvas a registrarlo.');
+    resetForm();
+  } catch (error) {
+    const message = error && error.message ? error.message : 'error desconocido';
+    alert('No se pudo completar la operación: ' + message + '\n\nSi el mensaje indica que el equipo fue creado, actualiza el inventario antes de volver a intentarlo.');
   }
-  document.getElementById('saveBtn').disabled = false;
+  document.getElementById('saveBtn').disabled = !canWrite;
 });
 
 window.editRecord = id => {
-  const r = records.find(x => x.id === id);
-  if (!r) return;
-  editing = id;
-  for (const k of ['date', 'shift', 'company', 'terminal', 'hht', 'person', 'status', 'notes']) document.getElementById(k).value = r[k] || '';
-  document.getElementById('formTitle').textContent = 'Editar equipo HHT';
-  document.getElementById('saveBtn').textContent = 'Guardar cambios';
+  const record = records.find(item => String(item.id) === String(id));
+  if (!record) return;
+  editing = record.id;
+  currentType = record.type || 'HHT';
+  for (const key of ['date', 'shift', 'company', 'terminal', 'hht', 'person', 'status', 'notes']) {
+    document.getElementById(key).value = record[key] || '';
+  }
+  updateTypeControls();
   document.getElementById('cancelBtn').hidden = false;
   document.getElementById('equipForm').scrollIntoView({ behavior: 'smooth' });
 };
 
-document.getElementById('cancelBtn').onclick = () => {
-  editing = null;
-  document.getElementById('equipForm').reset();
-  document.getElementById('date').value = localDate;
-  document.getElementById('formTitle').textContent = 'Registrar equipo HHT';
-  document.getElementById('saveBtn').textContent = '+ Guardar equipo';
-  document.getElementById('cancelBtn').hidden = true;
-};
+document.getElementById('cancelBtn').addEventListener('click', resetForm);
 
 window.deleteRecord = async id => {
-  const r = records.find(x => x.id === id);
-  if (!r) return;
-  if (confirm('¿Eliminar ' + r.hht + '? Esta acción no se puede deshacer.')) {
-    try { await Storage.remove(id); } catch (err) { alert('No se pudo eliminar: ' + (err && err.message || 'error desconocido')); }
+  const record = records.find(item => String(item.id) === String(id));
+  if (!record) return;
+  if (confirm('¿Eliminar ' + record.hht + '? Esta acción no se puede deshacer.')) {
+    try {
+      await Storage.remove(id);
+    } catch (error) {
+      alert('No se pudo eliminar: ' + (error && error.message || 'error desconocido'));
+    }
   }
 };
 
 window.showHistory = id => {
-  const r = records.find(x => x.id === id);
-  document.getElementById('modalTitle').textContent = 'Historial · ' + r.hht;
-  document.getElementById('modalBody').innerHTML = `<p class="muted">${esc(r.company)} · ${esc(r.terminal)}</p>` +
-    (r.history || []).slice().reverse().map(h => `<div class="historyitem"><b>${esc(h.action)}</b><br>${esc(h.date || '')} · ${esc(h.shift || '')} · ${esc(h.status || '')}<br>Responsable: ${esc(h.person || 'Sin asignar')}<br><span class="muted">${h.at ? new Date(h.at).toLocaleString('es-CL') : ''}</span>${h.notes ? '<br>' + esc(h.notes) : ''}</div>`).join('');
+  const record = records.find(item => String(item.id) === String(id));
+  if (!record) return;
+  document.getElementById('modalTitle').textContent = 'Historial · ' + record.hht;
+  document.getElementById('modalBody').innerHTML = `<p class="muted">${esc(deviceTypeLabel(record.type))} · ${esc(record.company)} · ${esc(record.terminal)}</p>` +
+    (record.history || []).slice().reverse().map(move => `<div class="historyitem"><b>${esc(move.action)}</b><br>${esc(move.date || '')} · ${esc(move.shift || '')} · ${esc(move.status || '')}<br>Responsable: ${esc(move.person || 'Sin asignar')}<br><span class="muted">${move.at ? new Date(move.at).toLocaleString('es-CL') : ''}</span>${move.notes ? '<br>' + esc(move.notes) : ''}</div>`).join('');
   document.getElementById('modal').classList.add('show');
 };
-document.getElementById('closeModal').onclick = () => document.getElementById('modal').classList.remove('show');
-document.getElementById('modal').onclick = e => { if (e.target.id === 'modal') e.currentTarget.classList.remove('show'); };
 
-['search', 'fCompany', 'fTerminal', 'fStatus'].forEach(id => document.getElementById(id).addEventListener('input', render));
+document.getElementById('closeModal').addEventListener('click', () => document.getElementById('modal').classList.remove('show'));
+document.getElementById('modal').addEventListener('click', event => {
+  if (event.target.id === 'modal') event.currentTarget.classList.remove('show');
+});
 
-document.getElementById('exportBtn').onclick = () => {
-  const q = document.getElementById('search').value.toLowerCase();
-  const co = document.getElementById('fCompany').value;
-  const te = document.getElementById('fTerminal').value;
-  const st = document.getElementById('fStatus').value;
-  const rs = records.filter(r => (!co || r.company === co) && (!te || r.terminal === te) && (!st || r.status === st) && [r.hht, r.person, r.company].join(' ').toLowerCase().includes(q));
-  const cols = ['Fecha', 'Turno', 'Compañía', 'Terminal', 'HHT', 'Responsable', 'Estado', 'Observaciones'];
-  const csv = [cols, ...rs.map(r => [r.date, r.shift, r.company, r.terminal, r.hht, r.person, r.status, r.notes])].map(row => row.map(v => '"' + String(v ?? '').replace(/"/g, '""') + '"').join(';')).join('\r\n');
+['fCompany', 'fTerminal', 'fStatus', 'fType'].forEach(id => {
+  document.getElementById(id).addEventListener('change', render);
+});
+document.getElementById('search').addEventListener('input', render);
+
+document.getElementById('exportBtn').addEventListener('click', () => {
+  const columns = ['Tipo', 'Fecha', 'Turno', 'Compañía', 'Terminal', 'Identificador', 'Responsable', 'Estado', 'Observaciones'];
+  const rows = filteredRecords().map(record => [
+    deviceTypeLabel(record.type), record.date, record.shift, record.company, record.terminal,
+    record.hht, record.person, record.status, record.notes
+  ]);
+  const csv = [columns, ...rows].map(row => row.map(value => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(';')).join('\r\n');
   const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = 'PEQ_inventario_' + localDate + '.csv';
-  a.click();
-  URL.revokeObjectURL(a.href);
-};
-document.getElementById('printBtn').onclick = () => window.print();
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(blob);
+  link.download = 'PEQ_inventario_' + localDate + '.csv';
+  link.click();
+  URL.revokeObjectURL(link.href);
+});
+document.getElementById('printBtn').addEventListener('click', () => window.print());
 
-render();
-
-setFormEnabled(Storage.canWrite());
-
+updateTypeControls();
+setFormEnabled(canWrite);
 setStatus('wait', 'Conectando con Supabase...');
-setNotice('', 'Los equipos se almacenan en la nube y se sincronizan entre dispositivos.');
+setNotice('', connectionNotice);
+render();
 
 Storage.onStatus((kind, message) => {
   setStatus(kind, message);
-
-  if (kind === 'bad') {
-    setNotice('err', message + '. Revisa la conexión con Supabase.');
-  } else {
-    setNotice('', 'Inventario compartido en la nube mediante Supabase.');
-  }
+  connectionNotice = kind === 'bad'
+    ? message + '. Revisa la conexión con Supabase.'
+    : 'Inventario compartido en la nube mediante Supabase.';
+  if (document.getElementById('notice').classList.contains('ok')) return;
+  setNotice(kind === 'bad' ? 'err' : '', connectionNotice);
 });
 
 Storage.onChange(all => {

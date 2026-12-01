@@ -207,6 +207,35 @@ main {
   margin: 0 0 17px;
 }
 
+.type-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.type-tab {
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 10px 12px;
+  background: #edf2f7;
+  color: var(--navy);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.type-tab.active {
+  border-color: var(--navy);
+  background: var(--navy);
+  color: #fff;
+}
+
+.type-tab:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
 /* Formularios y botones */
 label {
   font-size: 12px;
@@ -325,7 +354,7 @@ textarea:focus {
 
 .filters {
   display: grid;
-  grid-template-columns: 1.3fr 1fr 1fr 1fr;
+  grid-template-columns: 1.4fr repeat(4, 1fr);
   gap: 8px;
   margin-bottom: 13px;
 }
@@ -345,7 +374,7 @@ textarea:focus {
 table {
   width: 100%;
   border-collapse: collapse;
-  min-width: 750px;
+  min-width: 900px;
 }
 
 th {
@@ -636,4 +665,7 @@ footer {
   body {
     background: white;
   }
+}
+#rows {
+  text-transform: uppercase;
 }
