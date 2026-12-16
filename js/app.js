@@ -92,12 +92,32 @@ function selectType(type) {
 document.getElementById('btnTypeHht').addEventListener('click', () => selectType('HHT'));
 document.getElementById('btnTypeCel').addEventListener('click', () => selectType('CELULAR'));
 
+let inventoryTypeFilter = '';
+
+function updateQuickFilterButtons() {
+  const hhtButton = document.getElementById('btnFilterHht');
+  const celButton = document.getElementById('btnFilterCel');
+  hhtButton.classList.toggle('active', inventoryTypeFilter === 'HHT');
+  celButton.classList.toggle('active', inventoryTypeFilter === 'CELULAR');
+  hhtButton.setAttribute('aria-pressed', String(inventoryTypeFilter === 'HHT'));
+  celButton.setAttribute('aria-pressed', String(inventoryTypeFilter === 'CELULAR'));
+}
+
+function setInventoryTypeFilter(type) {
+  inventoryTypeFilter = inventoryTypeFilter === type ? '' : type;
+  updateQuickFilterButtons();
+  render();
+}
+
+document.getElementById('btnFilterHht').addEventListener('click', () => setInventoryTypeFilter('HHT'));
+document.getElementById('btnFilterCel').addEventListener('click', () => setInventoryTypeFilter('CELULAR'));
+
 function filteredRecords() {
   const query = document.getElementById('search').value.trim().toLowerCase();
   const company = document.getElementById('fCompany').value;
   const terminal = document.getElementById('fTerminal').value;
   const status = document.getElementById('fStatus').value;
-  const type = document.getElementById('fType').value;
+  const type = inventoryTypeFilter;
   return records.filter(record =>
     (!company || record.company === company) &&
     (!terminal || record.terminal === terminal) &&
@@ -119,13 +139,13 @@ function render() {
   document.getElementById('countLabel').textContent = `${visible.length} de ${records.length} dispositivos`;
   document.getElementById('rows').innerHTML = visible.map(record => `
     <tr>
-      <td><span class="hht">${esc(record.hht)}</span><br><span class="muted">${esc(record.person || 'Sin asignar')}</span></td>
-      <td>${deviceTypeLabel(record.type)}</td>
-      <td>${esc(record.company)}</td>
-      <td>${esc(record.terminal)}</td>
-      <td>${esc(record.shift)}</td>
-      <td><span class="status ${statusClass(record.status)}">${esc(record.status)}</span></td>
-      <td class="row-actions"><div class="actions">
+      <td data-label="Dispositivo / Responsable"><span class="hht">${esc(record.hht)}</span><br><span class="muted">${esc(record.person || 'Sin asignar')}</span></td>
+      <td data-label="Tipo">${deviceTypeLabel(record.type)}</td>
+      <td data-label="Compañía">${esc(record.company)}</td>
+      <td data-label="Terminal">${esc(record.terminal)}</td>
+      <td data-label="Turno">${esc(record.shift)}</td>
+      <td data-label="Estado"><span class="status ${statusClass(record.status)}">${esc(record.status)}</span></td>
+      <td class="row-actions" data-label="Acciones"><div class="actions">
         <button class="btn secondary rowbtn" onclick="editRecord('${esc(record.id)}')" ${canWrite ? '' : 'disabled'}>Editar</button>
         <button class="btn outline rowbtn" onclick="showHistory('${esc(record.id)}')">Historial</button>
         <button class="btn danger rowbtn" onclick="deleteRecord('${esc(record.id)}')" ${canWrite ? '' : 'disabled'}>×</button>
@@ -246,17 +266,47 @@ document.getElementById('modal').addEventListener('click', event => {
   if (event.target.id === 'modal') event.currentTarget.classList.remove('show');
 });
 
-['fCompany', 'fTerminal', 'fStatus', 'fType'].forEach(id => {
+['fCompany', 'fTerminal', 'fStatus'].forEach(id => {
   document.getElementById(id).addEventListener('change', render);
 });
 document.getElementById('search').addEventListener('input', render);
 
 document.getElementById('exportBtn').addEventListener('click', () => {
-  const columns = ['Tipo', 'Fecha', 'Turno', 'Compañía', 'Terminal', 'Identificador', 'Responsable', 'Estado', 'Observaciones'];
-  const rows = filteredRecords().map(record => [
-    deviceTypeLabel(record.type), record.date, record.shift, record.company, record.terminal,
-    record.hht, record.person, record.status, record.notes
-  ]);
+  const columns = [
+    'Tipo', 'Identificador', 'Compañía', 'Terminal',
+    'Acción', 'Fecha', 'Turno', 'Responsable', 'Estado', 'Observaciones',
+    'Registrado el'
+  ];
+  const rows = [];
+  filteredRecords().forEach(record => {
+    // Cada dispositivo (HHT o celular) aporta una fila por cada movimiento
+    // de su historial, para dejar el seguimiento completo bajo su
+    // identificador, no solo el último estado.
+    const history = (record.history && record.history.length) ? record.history : [{
+      at: null,
+      action: 'Dispositivo registrado',
+      person: record.person,
+      status: record.status,
+      date: record.date,
+      shift: record.shift,
+      notes: record.notes
+    }];
+    history.forEach(move => {
+      rows.push([
+        deviceTypeLabel(record.type),
+        record.hht,
+        record.company,
+        record.terminal,
+        move.action,
+        move.date,
+        move.shift,
+        move.person,
+        move.status,
+        move.notes,
+        move.at ? new Date(move.at).toLocaleString('es-CL') : ''
+      ]);
+    });
+  });
   const csv = [columns, ...rows].map(row => row.map(value => '"' + String(value ?? '').replace(/"/g, '""') + '"').join(';')).join('\r\n');
   const blob = new Blob(['\ufeff' + csv], { type: 'text/csv;charset=utf-8;' });
   const link = document.createElement('a');

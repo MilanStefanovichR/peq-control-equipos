@@ -241,6 +241,12 @@
 
                 </div>
 
+                <!-- FILTRO RÁPIDO POR TIPO DE DISPOSITIVO -->
+                <div class="type-switch quickfilter" id="quickFilter" role="group" aria-label="Filtro rápido por tipo de dispositivo">
+                    <button class="type-tab" id="btnFilterHht" type="button" aria-pressed="false">HHT</button>
+                    <button class="type-tab" id="btnFilterCel" type="button" aria-pressed="false">Celulares</button>
+                </div>
+
                 <!-- FILTROS -->
                 <div class="filters">
 
@@ -249,12 +255,6 @@
                         id="search"
                         placeholder="Buscar HHT, celular o responsable..."
                     >
-
-                    <select id="fType" aria-label="Filtrar por tipo de dispositivo">
-                        <option value="">Todos los dispositivos</option>
-                        <option value="HHT">HHT</option>
-                        <option value="CELULAR">Celulares</option>
-                    </select>
 
                     <select id="fCompany">
                         <option value="">Todas las compañías</option>

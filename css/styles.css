@@ -352,9 +352,13 @@ textarea:focus {
   margin: 0;
 }
 
+.quickfilter {
+  margin-bottom: 13px;
+}
+
 .filters {
   display: grid;
-  grid-template-columns: 1.4fr repeat(4, 1fr);
+  grid-template-columns: 1.4fr repeat(3, 1fr);
   gap: 8px;
   margin-bottom: 13px;
 }
@@ -571,6 +575,70 @@ footer {
   }
 }
 
+/* Tabla en formato tarjeta para pantallas angostas (celulares) */
+@media (max-width: 720px) {
+  .tablewrap {
+    border: 0;
+    overflow: visible;
+  }
+
+  table {
+    min-width: 0;
+    width: 100%;
+    border-collapse: separate;
+    border-spacing: 0;
+  }
+
+  thead {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+
+  tbody tr {
+    display: block;
+    background: #fff;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    box-shadow: var(--shadow);
+    padding: 4px 13px;
+    margin-bottom: 10px;
+  }
+
+  tbody tr:hover {
+    background: #fff;
+  }
+
+  td {
+    display: block;
+    padding: 8px 0;
+    border-top: 1px solid var(--line);
+    text-align: left;
+  }
+
+  td:first-child {
+    border-top: 0;
+  }
+
+  td::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 10px;
+    font-weight: 800;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+
+  .row-actions .actions {
+    justify-content: flex-start;
+  }
+}
+
 @media (max-width: 560px) {
   header {
     padding: 12px 14px;
@@ -627,6 +695,25 @@ footer {
 
   .toolbar .actions .btn {
     flex: 1;
+  }
+}
+
+/* Teléfonos muy angostos */
+@media (max-width: 380px) {
+  .two {
+    grid-template-columns: 1fr;
+  }
+
+  .filters {
+    grid-template-columns: 1fr;
+  }
+
+  .filters input:first-child {
+    grid-column: auto;
+  }
+
+  .type-switch {
+    grid-template-columns: 1fr;
   }
 }
 
