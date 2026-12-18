@@ -78,10 +78,22 @@ header {
 
 .headright {
   display: flex;
-  align-items: center;
-  gap: 8px;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 4px;
   color: #dbe7f2;
   font-size: 12px;
+}
+
+.statusrow {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.refresh-countdown {
+  font-size: 11px;
+  color: #a9bdd1;
 }
 
 .dot {
@@ -404,7 +416,7 @@ textarea:focus {
 
 .filters {
   display: grid;
-  grid-template-columns: 1.4fr repeat(3, 1fr);
+  grid-template-columns: 1.4fr repeat(4, 1fr);
   gap: 8px;
   margin-bottom: 13px;
 }
