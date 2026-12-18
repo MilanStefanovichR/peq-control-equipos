@@ -218,7 +218,7 @@
                             0 registros
                         </div>
                     </div>
-
+                    
                     <div class="actions">
 
                         <button
@@ -242,9 +242,31 @@
                 </div>
 
                 <!-- FILTRO RÁPIDO POR TIPO DE DISPOSITIVO -->
-                <div class="type-switch quickfilter" id="quickFilter" role="group" aria-label="Filtro rápido por tipo de dispositivo">
+                <div class="quickfilter" id="quickFilter" role="group" aria-label="Filtro rápido por tipo de dispositivo">
                     <button class="type-tab" id="btnFilterHht" type="button" aria-pressed="false">HHT</button>
                     <button class="type-tab" id="btnFilterCel" type="button" aria-pressed="false">Celulares</button>
+                    <button class="btn gray" id="btnFilterClear" type="button">Ver todos</button>
+                </div>
+
+                <!-- FILTRO POR FECHA -->
+                <h3>
+                    Filtro por fecha
+                </h3>
+
+                <div class="recent-filter">
+                    <input
+                        type="date"
+                        id="fDate"
+                        aria-label="Filtrar inventario por fecha"
+                    >
+
+                    <button
+                        class="btn outline"
+                        id="fDateClear"
+                        type="button"
+                    >
+                        Ver todos
+                    </button>
                 </div>
 
                 <!-- FILTROS -->
@@ -352,6 +374,9 @@
         </footer>
 
     </main>
+
+    <!-- POPUP DE AVISO -->
+    <div class="toast" id="toast"></div>
 
     <!-- VENTANA MODAL DE HISTORIAL -->
     <div class="modalback" id="modal">

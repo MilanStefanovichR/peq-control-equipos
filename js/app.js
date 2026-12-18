@@ -17,6 +17,11 @@ function esc(value) {
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
   })[char]);
 }
+function formatDate(isoDate) {
+  if (!isoDate) return '';
+  const [year, month, day] = isoDate.split('-');
+  return `${day}-${month}-${year}`;
+}
 
 function normalizeIdentifier(value) {
   return String(value || '').trim().toUpperCase().replace(/\s+/g, ' ');
@@ -109,8 +114,21 @@ function setInventoryTypeFilter(type) {
   render();
 }
 
+let toastTimer = null;
+function showToast(message) {
+  const toast = document.getElementById('toast');
+  toast.textContent = message;
+  toast.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => toast.classList.remove('show'), 2000);
+}
+
 document.getElementById('btnFilterHht').addEventListener('click', () => setInventoryTypeFilter('HHT'));
 document.getElementById('btnFilterCel').addEventListener('click', () => setInventoryTypeFilter('CELULAR'));
+document.getElementById('btnFilterClear').addEventListener('click', () => {
+  setInventoryTypeFilter('');
+  showToast('Filtro limpiado con exito');
+});
 
 function filteredRecords() {
   const query = document.getElementById('search').value.trim().toLowerCase();
@@ -118,11 +136,13 @@ function filteredRecords() {
   const terminal = document.getElementById('fTerminal').value;
   const status = document.getElementById('fStatus').value;
   const type = inventoryTypeFilter;
+  const date = document.getElementById('fDate').value;
   return records.filter(record =>
     (!company || record.company === company) &&
     (!terminal || record.terminal === terminal) &&
     (!status || record.status === status) &&
     (!type || record.type === type) &&
+    (!date || record.date === date) &&
     [record.hht, record.person, record.company, deviceTypeLabel(record.type)]
       .join(' ').toLowerCase().includes(query)
   );
@@ -257,7 +277,7 @@ window.showHistory = id => {
   if (!record) return;
   document.getElementById('modalTitle').textContent = 'Historial · ' + record.hht;
   document.getElementById('modalBody').innerHTML = `<p class="muted">${esc(deviceTypeLabel(record.type))} · ${esc(record.company)} · ${esc(record.terminal)}</p>` +
-    (record.history || []).slice().reverse().map(move => `<div class="historyitem"><b>${esc(move.action)}</b><br>${esc(move.date || '')} · ${esc(move.shift || '')} · ${esc(move.status || '')}<br>Responsable: ${esc(move.person || 'Sin asignar')}<br><span class="muted">${move.at ? new Date(move.at).toLocaleString('es-CL') : ''}</span>${move.notes ? '<br>' + esc(move.notes) : ''}</div>`).join('');
+    (record.history || []).slice().reverse().map(move => `<div class="historyitem"><b>${esc(move.action)}</b><br>${esc(formatDate(move.date),)} · ${esc(move.shift || '')} · ... ${esc(move.status || '')}<br>Responsable: ${esc(move.person || 'Sin asignar')}<br><span class="muted">${move.at ? new Date(move.at).toLocaleString('es-CL') : ''}</span>${move.notes ? '<br>' + esc(move.notes) : ''}</div>`).join('');
   document.getElementById('modal').classList.add('show');
 };
 
@@ -266,10 +286,15 @@ document.getElementById('modal').addEventListener('click', event => {
   if (event.target.id === 'modal') event.currentTarget.classList.remove('show');
 });
 
-['fCompany', 'fTerminal', 'fStatus'].forEach(id => {
+['fCompany', 'fTerminal', 'fStatus', 'fDate'].forEach(id => {
   document.getElementById(id).addEventListener('change', render);
 });
 document.getElementById('search').addEventListener('input', render);
+
+document.getElementById('fDateClear').addEventListener('click', () => {
+  document.getElementById('fDate').value = '';
+  render();
+});
 
 document.getElementById('exportBtn').addEventListener('click', () => {
   const columns = [
