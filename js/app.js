@@ -12,6 +12,15 @@ document.getElementById('todayLabel').textContent = today.toLocaleDateString('es
   weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
 });
 
+// Turno por defecto según la hora: 06:00-13:59 Apertura, 14:00-21:59 Tarde, 22:00-05:59 Noche
+function defaultShiftByTime(date) {
+  const hour = date.getHours();
+  if (hour >= 6 && hour < 14) return 'APERTURA';
+  if (hour >= 14 && hour < 22) return 'TARDE';
+  return 'NOCHE';
+}
+document.getElementById('shift').value = defaultShiftByTime(today);
+
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -78,6 +87,7 @@ function updateTypeControls() {
 function resetForm() {
   document.getElementById('equipForm').reset();
   document.getElementById('date').value = localDate;
+  document.getElementById('shift').value = defaultShiftByTime(new Date());
   editing = null;
   updateTypeControls();
   document.getElementById('cancelBtn').hidden = true;
@@ -359,8 +369,8 @@ Storage.onChange(all => {
   render();
 });
 
-// Auto-actualización de la página cada 3 minutos, con cuenta regresiva visible
-const REFRESH_SECONDS = 3 * 60;
+// Auto-actualización de la página cada 5 minutos, con cuenta regresiva visible
+const REFRESH_SECONDS = 5 * 60;
 let refreshSecondsLeft = REFRESH_SECONDS;
 
 function updateRefreshCountdown() {
