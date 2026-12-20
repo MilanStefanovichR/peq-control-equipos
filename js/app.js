@@ -359,8 +359,8 @@ Storage.onChange(all => {
   render();
 });
 
-// Auto-actualización de la página cada 5 minutos, con cuenta regresiva visible
-const REFRESH_SECONDS = 5 * 60;
+// Auto-actualización de la página cada 3 minutos, con cuenta regresiva visible
+const REFRESH_SECONDS = 3 * 60;
 let refreshSecondsLeft = REFRESH_SECONDS;
 
 function updateRefreshCountdown() {
