@@ -33,7 +33,7 @@
                 <span class="dot wait" id="statusDot"></span>
                 <span id="statusText">Conectando...</span>
             </div>
-            <small class="refresh-countdown" id="refreshCountdown">Próxima actualización: </small>
+            <small class="refresh-countdown" id="refreshCountdown">Próxima actualización: 300s</small>
         </div>
     </header>
 
@@ -145,28 +145,15 @@
 
                     </div>
 
-                    <div class="field" id="hhtField">
+                    <div class="field">
                         <label for="hht" id="deviceLabel">Número de HHT</label>
-
-                        <select id="hht" required>
-                            <option value="">Selecciona un HHT...</option>
-                        </select>
 
                         <input
                             type="text"
-                            id="hhtOther"
-                            placeholder="Escribe el número de HHT"
-                            hidden
-                            style="margin-top:8px"
+                            id="hht"
+                            placeholder="Ej. HHT 18"
+                            required
                         >
-                    </div>
-
-                    <div class="field" id="celularField" hidden>
-                        <label for="celularSelect">Celular / Puesto</label>
-
-                        <select id="celularSelect" required>
-                            <option value="">Selecciona compañía y terminal primero</option>
-                        </select>
                     </div>
 
                     <div class="field">
@@ -430,8 +417,6 @@
 
     <!-- ARCHIVOS JAVASCRIPT -->
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
-    <script src="js/celulares.js"></script>
-    <script src="js/hht.js"></script>
     <script src="js/storage.js"></script>
     <script src="js/app.js"></script>
 

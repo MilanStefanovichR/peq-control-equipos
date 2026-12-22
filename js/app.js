@@ -12,6 +12,15 @@ document.getElementById('todayLabel').textContent = today.toLocaleDateString('es
   weekday: 'long', day: '2-digit', month: 'long', year: 'numeric'
 });
 
+// Turno por defecto según la hora: 06:00-13:59 Apertura, 14:00-21:59 Tarde, 22:00-05:59 Noche
+function defaultShiftByTime(date) {
+  const hour = date.getHours();
+  if (hour >= 6 && hour < 14) return 'APERTURA';
+  if (hour >= 14 && hour < 22) return 'TARDE';
+  return 'NOCHE';
+}
+document.getElementById('shift').value = defaultShiftByTime(today);
+
 function esc(value) {
   return String(value ?? '').replace(/[&<>"']/g, char => ({
     '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
@@ -55,109 +64,7 @@ function setFormEnabled(enabled) {
   document.getElementById('saveBtn').disabled = !enabled;
   document.querySelectorAll('#equipForm input, #equipForm select, #equipForm textarea')
     .forEach(element => { element.disabled = !enabled; });
-  updateTerminalMode();
 }
-
-// QANTAS, COPA y SAT utilizan celulares exclusivamente en Terminal 2.
-function updateTerminalMode() {
-  const terminal = document.getElementById('terminal');
-  const company = document.getElementById('company').value;
-  const fixedTerminal = currentType === 'CELULAR' && ['QANTAS', 'COPA', 'SAT'].includes(company);
-
-  if (fixedTerminal) terminal.value = 'TERMINAL 2';
-  terminal.disabled = !canWrite || fixedTerminal;
-}
-
-
-function populateCelularOptions() {
-  const company = document.getElementById('company').value;
-  const terminal = document.getElementById('terminal').value;
-  const select = document.getElementById('celularSelect');
-  const previous = select.value;
-  const options = (CELULARES_DATA[company] && CELULARES_DATA[company][terminal]) || [];
-
-  select.innerHTML = '';
-
-  if (!options.length){
-    const opt = document.createElement('option');
-    opt.value = '';
-    opt.textContent = 'Sin celulares registrados para esta compañía/terminal';
-    select.appendChild(opt);
-    return;
-  }
-  
-
-  const placeholder = document.createElement('option');
-  placeholder.value = '';
-  placeholder.textContent = 'Selecciona un celular...';
-  select.appendChild(placeholder);
-
-  options.forEach(name => {
-    const opt = document.createElement('option');
-    opt.value = name;
-    opt.textContent = name;
-    select.appendChild(opt);
-  });
-
-  // Mantiene la selección previa si sigue siendo válida (útil al editar)
-  if (options.includes(previous)) select.value = previous;
-}
-
-document.getElementById('terminal').addEventListener('change', populateCelularOptions);
-
-function populateHhtOptions() {
-  const select = document.getElementById('hht');
-  select.innerHTML = '';
-
-  const placeholder = document.createElement('option');
-  placeholder.value = '';
-  placeholder.textContent = 'Selecciona un HHT...';
-  select.appendChild(placeholder);
-
-  HHT_LIST.forEach(name => {
-    const opt = document.createElement('option');
-    opt.value = name;
-    opt.textContent = name;
-    select.appendChild(opt);
-  });
-
-  //const other = document.createElement('option');
-  //other.value = '__OTRO__';
-  //other.textContent = 'Otro (ingresar manualmente)';
-  //select.appendChild(other);
-}
-
-function updateHhtInputMode() {
-  const isLatam = document.getElementById('company').value === 'LATAM';
-  const select = document.getElementById('hht');
-  const manualInput = document.getElementById('hhtOther');
-
-  // El catálogo HHT corresponde exclusivamente a LATAM.
-  select.hidden = !isLatam;
-  select.required = isLatam;
-  manualInput.hidden = isLatam;
-  manualInput.required = !isLatam;
-
-  if (isLatam) {
-    manualInput.value = '';
-  } else {
-    select.value = '';
-  }
-}
-
-function toggleHhtOtherInput() {
-  // Compatibilidad con el cambio de selección del dropdown LATAM.
-  updateHhtInputMode();
-}
-
-document.getElementById('hht').addEventListener('change', toggleHhtOtherInput);
-document.getElementById('company').addEventListener('change', () => {
-  updateHhtInputMode();
-  updateTerminalMode();
-  populateCelularOptions();
-});
-populateHhtOptions();
-updateHhtInputMode();
 
 function updateTypeControls() {
   const isCell = currentType === 'CELULAR';
@@ -172,22 +79,15 @@ function updateTypeControls() {
   document.getElementById('formTitle').textContent = editing
     ? 'Editar dispositivo ' + (isCell ? 'celular' : 'HHT')
     : 'Registrar ' + (isCell ? 'celular' : 'equipo HHT');
+  document.getElementById('deviceLabel').textContent = isCell ? 'Número de celular' : 'Número de HHT';
+  document.getElementById('hht').placeholder = isCell ? 'Tipo de celular' : 'Ej. HHT 18';
   document.getElementById('saveBtn').textContent = editing ? 'Guardar cambios' : 'Guardar ' + (isCell ? 'celular' : 'equipo');
-
-  document.getElementById('hhtField').hidden = isCell;
-  document.getElementById('celularField').hidden = !isCell;
-  updateHhtInputMode();
-  updateTerminalMode();
-  if (isCell) populateCelularOptions();
 }
 
 function resetForm() {
   document.getElementById('equipForm').reset();
   document.getElementById('date').value = localDate;
-  updateHhtInputMode();
-  updateTerminalMode();
-  document.getElementById('hhtOther').hidden = true;
-  document.getElementById('hhtOther').value = '';
+  document.getElementById('shift').value = defaultShiftByTime(new Date());
   editing = null;
   updateTypeControls();
   document.getElementById('cancelBtn').hidden = true;
@@ -302,29 +202,18 @@ document.getElementById('equipForm').addEventListener('submit', async event => {
     return;
   }
 
-  const hhtSelectValue = document.getElementById('hht').value;
-  const isLatam = document.getElementById('company').value === 'LATAM';
-  const deviceValue = currentType === 'CELULAR'
-    ? document.getElementById('celularSelect').value.trim()
-    : (isLatam ? hhtSelectValue : document.getElementById('hhtOther').value.trim());
-
   const data = {
     type: currentType,
     date: document.getElementById('date').value,
     shift: document.getElementById('shift').value,
     company: document.getElementById('company').value,
     terminal: document.getElementById('terminal').value,
-    hht: deviceValue,
+    hht: document.getElementById('hht').value.trim(),
     person: document.getElementById('person').value.trim(),
     status: document.getElementById('status').value,
     notes: document.getElementById('notes').value.trim()
   };
-  if (!data.hht) {
-    alert(currentType === 'CELULAR'
-      ? 'Selecciona un celular de la lista (no hay opción elegida, o no hay celulares registrados para esa compañía/terminal).'
-      : (isLatam ? 'Selecciona un HHT de la lista.' : 'Ingresa el número de HHT.'));
-    return;
-  }
+  if (!data.hht) return;
 
   const normalizedId = normalizeIdentifier(data.hht);
   const existing = !editing && records.find(record =>
@@ -368,21 +257,10 @@ window.editRecord = id => {
   if (!record) return;
   editing = record.id;
   currentType = record.type || 'HHT';
-  for (const key of ['date', 'shift', 'company', 'terminal', 'person', 'status', 'notes']) {
+  for (const key of ['date', 'shift', 'company', 'terminal', 'hht', 'person', 'status', 'notes']) {
     document.getElementById(key).value = record[key] || '';
   }
   updateTypeControls();
-  updateTerminalMode();
-  if (currentType === 'CELULAR') {
-    document.getElementById('celularSelect').value = record.hht || '';
-  } else {
-    updateHhtInputMode();
-    if (document.getElementById('company').value === 'LATAM') {
-      document.getElementById('hht').value = record.hht || '';
-    } else {
-      document.getElementById('hhtOther').value = record.hht || '';
-    }
-  }
   document.getElementById('cancelBtn').hidden = false;
   document.getElementById('equipForm').scrollIntoView({ behavior: 'smooth' });
 };
