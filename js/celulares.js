@@ -45,7 +45,8 @@ const CELULARES_DATA = {
   "SAT": {
     "TERMINAL 2":[
       "CPEQ IBERIA",
-      "CPEQ BA"
+      "CPEQ BA",
+      "CPEQ LEVEL"
     ]
   }
 };
