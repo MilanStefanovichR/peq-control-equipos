@@ -17,7 +17,7 @@ document.getElementById('todayLabel').textContent = today.toLocaleDateString('es
 function currentShift(now = new Date()) {
   const hour = now.getHours();
   if (hour >= 6 && hour < 14) return 'APERTURA';
-  if (hour >= 14 && hour < 22) return 'TARDE';
+  if (hour >= 14 && hour <= 18) return 'TARDE';
   return 'NOCHE';
 }
 document.getElementById('shift').value = currentShift();
