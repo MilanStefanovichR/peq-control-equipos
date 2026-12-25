@@ -20,5 +20,6 @@ const HHT_LIST = [
   "HHT 125",
   "HHT 126",
   "HHT 127",
-  "HHT 128"
+  "HHT 128",
+  "HHT 55",
 ];
