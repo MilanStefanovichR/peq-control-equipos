@@ -416,13 +416,14 @@ textarea:focus {
 
 .filters {
   display: grid;
-  grid-template-columns: 1.4fr repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
   gap: 8px;
   margin-bottom: 13px;
 }
 
 .filters input,
 .filters select {
+  width: 100%;
   font-size: 13px;
   padding: 9px;
 }
@@ -640,10 +641,6 @@ footer {
   .bottom {
     grid-template-columns: 1fr;
   }
-
-  .filters {
-    grid-template-columns: 1fr 1fr;
-  }
 }
 
 /* Tabla en formato tarjeta para pantallas angostas (celulares) */
@@ -752,14 +749,6 @@ footer {
     grid-template-columns: 1fr 1fr;
   }
 
-  .filters {
-    grid-template-columns: 1fr 1fr;
-  }
-
-  .filters input:first-child {
-    grid-column: 1 / -1;
-  }
-
   .toolbar .actions {
     width: 100%;
   }
@@ -773,14 +762,6 @@ footer {
 @media (max-width: 380px) {
   .two {
     grid-template-columns: 1fr;
-  }
-
-  .filters {
-    grid-template-columns: 1fr;
-  }
-
-  .filters input:first-child {
-    grid-column: auto;
   }
 
   .type-switch {

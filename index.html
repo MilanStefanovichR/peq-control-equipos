@@ -156,8 +156,8 @@
                             type="text"
                             id="hhtOther"
                             placeholder="Escribe el número de HHT"
+                            aria-label="Número de HHT ingresado manualmente"
                             hidden
-                            style="margin-top:8px"
                         >
                     </div>
 
@@ -171,17 +171,27 @@
 
                     <div class="field">
                         <label for="person">
-                            Asignado a (nombre manual)
+                            Ingrese Nombre completo del funcionario
                         </label>
 
                         <input
                             type="text"
                             id="person"
+                            list="funcionariosList"
                             placeholder="Nombre y apellido del trabajador"
                             required
 
                         >
+                        <datalist id="funcionariosList"></datalist>
                     </div>
+                    <div class="field" id="carruselField">
+                        <label for="carrusel">Carrusel asignado</label>
+
+                        <select id="carrusel">
+                            
+                        </select>
+                    </div>
+
 
                     <div class="field">
                         <label for="status">Estado del equipo</label>
@@ -310,6 +320,11 @@
                         <option>TERMINAL 2</option>
                     </select>
 
+                    <!-- Filtro por carrusel: las opciones se cargan desde carrusel.js -->
+                    <select id="fCarrusel" aria-label="Filtrar por carrusel">
+                        <option value="">Todos los carruseles</option>
+                    </select>
+
                     <select id="fShift">
                         <option value="">Todos los turnos</option>
                         <option>APERTURA</option>
@@ -339,6 +354,7 @@
                                 <th>Compañía</th>
                                 <th>Terminal</th>
                                 <th>Turno</th>
+                                <th>Carrusel</th>
                                 <th>Estado</th>
                                 <th class="row-actions">Acciones</th>
                             </tr>
@@ -432,6 +448,7 @@
     <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js"></script>
     <script src="js/celulares.js"></script>
     <script src="js/hht.js"></script>
+    <script src="js/carrusel.js"></script>
     <script src="js/storage.js"></script>
     <script src="js/app.js"></script>
 

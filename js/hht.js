@@ -23,3 +23,9 @@ const HHT_LIST = [
   "HHT 128",
   "HHT 55",
 ];
+const HHT_LIST_SKY = [
+  "HHT 17",
+  "HHT 18",
+  "HHT 19",
+  "HHT 06"
+];

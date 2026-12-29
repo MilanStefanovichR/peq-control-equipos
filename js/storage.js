@@ -8,15 +8,21 @@ const SUPABASE_KEY = 'sb_publishable_2zCwgHV2JI7HW7GcDkpQQg_2ttYRBuG';
 // columna nueva en Supabase. Los HHT históricos sin prefijo siguen siendo HHT.
 const CELLULAR_ID_PREFIX = '__CELULAR__:';
 
+// Módulo que lee y guarda los datos en Supabase.
 const Storage = (() => {
   const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
   const dataListeners = [];
   const statusListeners = [];
   let records = [];
+  let refreshPromise = null;
+  let refreshTimer = null;
 
+  // Notifica los cambios de estado de la conexión.
   function emitStatus(kind, text) { statusListeners.forEach(fn => fn(kind, text)); }
+  // Notifica que los datos cambiaron.
   function emitData() { dataListeners.forEach(fn => fn(records)); }
 
+  // Prepara un equipo para guardarlo (marca los celulares con un prefijo).
   function encodeDevice(data) {
     const { type, ...row } = data;
     const identifier = String(row.hht || '').trim();
@@ -26,6 +32,7 @@ const Storage = (() => {
     };
   }
 
+  // Convierte una fila de Supabase al formato de la app.
   function decodeDevice(row) {
     const rawIdentifier = String(row.hht || '');
     const isCellular = rawIdentifier.startsWith(CELLULAR_ID_PREFIX);
@@ -37,12 +44,14 @@ const Storage = (() => {
       terminal: row.terminal,
       hht: isCellular ? rawIdentifier.slice(CELLULAR_ID_PREFIX.length) : rawIdentifier,
       type: isCellular ? 'CELULAR' : 'HHT',
+      carrusel: row.carrusel,
       person: row.person,
       status: row.status,
       notes: row.notes
     };
   }
 
+  // Lee todos los equipos junto con su historial.
   async function fetchAll() {
     const { data: equipos, error: e1 } = await sb.from('equipos').select('*').order('created_at', { ascending: true });
     if (e1) throw e1;
@@ -50,7 +59,7 @@ const Storage = (() => {
     if (e2) throw e2;
     const byEquipo = {};
     (history || []).forEach(h => {
-      (byEquipo[h.equipo_id] ||= []).push({ at: h.at, action: h.action, person: h.person, status: h.status, date: h.date, shift: h.shift, notes: h.notes });
+      (byEquipo[h.equipo_id] ||= []).push({ at: h.at, action: h.action, person: h.person, status: h.status, date: h.date, shift: h.shift, carrusel: h.carrusel, notes: h.notes });
     });
     return (equipos || []).map(e => ({
       ...decodeDevice(e),
@@ -58,19 +67,42 @@ const Storage = (() => {
     }));
   }
 
+  // Lee la lista de funcionarios (para el autocompletado del nombre).
+  async function fetchFuncionarios() {
+    const { data, error } = await sb.from('funcionarios').select('nombre').order('nombre');
+    if (error) throw error;
+    return (data || []).map(r => r.nombre);
+  }
+
+  // Vuelve a leer los datos y actualiza la app.
   async function refresh() {
-    try {
-      records = await fetchAll();
-      emitData();
-    } catch (err) {
-      emitStatus('bad', 'Error al leer los datos');
-      throw err;
-    }
+    if (refreshPromise) return refreshPromise;
+    refreshPromise = (async () => {
+      try {
+        records = await fetchAll();
+        emitData();
+        return records;
+      } catch (err) {
+        emitStatus('bad', 'Error al leer los datos');
+        throw err;
+      } finally {
+        refreshPromise = null;
+      }
+    })();
+    return refreshPromise;
+  }
+
+  // Agrupa eventos cercanos de Realtime para evitar consultas duplicadas.
+  function scheduleRefresh() {
+    window.clearTimeout(refreshTimer);
+    refreshTimer = window.setTimeout(() => {
+      refresh().catch(err => console.error('Error al sincronizar inventario:', err));
+    }, 150);
   }
 
   sb.channel('equipos-realtime')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'equipos' }, () => refresh())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'equipos_history' }, () => refresh())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'equipos' }, scheduleRefresh)
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'equipos_history' }, scheduleRefresh)
     .subscribe(status => {
       if (status === 'SUBSCRIBED') emitStatus('ok', 'Conectado · tiempo real');
       else if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') emitStatus('bad', 'Error de conexión');
@@ -78,9 +110,15 @@ const Storage = (() => {
     });
 
   return {
+    // Indica si se permite guardar cambios.
     canWrite() { return true; },
+    // Trae la lista de funcionarios para el autocompletado.
+    fetchFuncionarios,
+    // Registra una función que se ejecuta cuando cambian los datos.
     onChange(fn) { dataListeners.push(fn); fn(records); refresh().catch(() => {}); },
+    // Registra una función que se ejecuta cuando cambia la conexión.
     onStatus(fn) { statusListeners.push(fn); },
+    // Crea un equipo y su primer registro de historial.
     async add(data, historyEntry) {
       // El id lo genera PostgreSQL mediante la secuencia de la tabla.
       // .single() exige que Supabase devuelva exactamente la fila creada.
@@ -115,6 +153,7 @@ const Storage = (() => {
       await refresh();
       return String(inserted.id);
     },
+    // Actualiza un equipo y agrega el movimiento al historial.
     async update(id, data, historyEntry) {
       const { error } = await sb.from('equipos').update(encodeDevice(data)).eq('id', id);
       if (error) throw new Error('No se pudo actualizar el equipo: ' + error.message);
@@ -130,6 +169,7 @@ const Storage = (() => {
       }
       await refresh();
     },
+    // Elimina un equipo.
     async remove(id) {
       const { error } = await sb.from('equipos').delete().eq('id', id);
       if (error) throw error;
