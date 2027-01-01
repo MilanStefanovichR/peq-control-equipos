@@ -32,5 +32,7 @@ const HHT_LIST_SKY = [
   "HHT 18",
   "HHT 19",
   "HHT 06",
-  "HHT 02"
+  "HHT 02",
+  "HHT 05",
+  "HHT 25"
 ];
